@@ -1388,7 +1388,7 @@
           toastWarn('Informe o texto alternativo (acessibilidade).');
           return;
         }
-        if (!mediaUrl) {
+        if (rec.publicado && !mediaUrl) {
           toastWarn('Envie um ficheiro ou informe uma URL.');
           return;
         }
