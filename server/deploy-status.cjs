@@ -3,6 +3,7 @@
 var seed = require('./seed.cjs');
 var turnstile = require('./turnstile.cjs');
 var s3Storage = require('./s3-storage.cjs');
+var siteUrl = require('./site-url.cjs');
 
 var DEMO_ADMIN_USERS = ['admin', 'editor'];
 
@@ -81,7 +82,7 @@ function buildDeployStatus(state) {
   var status = {
     production: isProd,
     backend: process.env.DATABASE_URL ? 'postgres' : 'file',
-    siteUrl: (process.env.SITE_PUBLIC_URL || '').trim() || null,
+    siteUrl: siteUrl.origin(),
     smtp: smtpConfigured(),
     smtpAutoReply: {
       contato: envFlag('SMTP_AUTO_REPLY_CONTATO'),
@@ -96,15 +97,15 @@ function buildDeployStatus(state) {
     warnings: []
   };
 
-  if (isProd && !status.siteUrl) {
-    status.warnings.push('Defina SITE_PUBLIC_URL no Railway (links em e-mails de membros).');
+  if (isProd && (process.env.SITE_PUBLIC_URL || '').trim().replace(/\/$/,'') !== status.siteUrl) {
+    status.warnings.push('Alinhe SITE_PUBLIC_URL com o dominio oficial: ' + status.siteUrl);
   }
   if (isProd && !status.smtp) {
     status.warnings.push('SMTP não configurado: formulários gravam mas não enviam e-mail.');
   }
   if (isProd && uploadsMode === 'disk') {
     status.warnings.push(
-      'Uploads no disco do contentor: monte volume /uploads no Railway ou configure S3/R2.'
+      'Uploads no disco do contentor: monte volume /app/uploads no Railway ou configure S3/R2.'
     );
   }
   if (isProd && seed.allowDemoSeed()) {

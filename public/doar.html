@@ -1,16 +1,18 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Faça uma doação e apoie as atividades da Associação. Sua contribuição faz a diferença.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Doar | Associação">
+  <meta property="og:title" content="Doar | Betim Cor Brazil">
   <meta property="og:description" content="Faça uma doação e apoie as atividades da Associação. Sua contribuição faz a diferença.">
   <meta property="og:locale" content="pt_BR">
-  <title>Doar | Associação</title>
+  <title>Doar | Betim Cor Brazil</title>
   <link rel="icon" href="img/logo.jpg" type="image/jpeg">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/acessibilidade.css">
+  <script src="js/acessibilidade.js" defer></script>
 </head>
 <body>
   <a href="#main" class="skip-link">Ir para o conteúdo principal</a>
@@ -19,7 +21,7 @@
   <main id="main" class="pagina-interna">
     <div class="container">
       <h1>Doação</h1>
-      <p class="intro">Sua contribuição financeira apoia nossos projetos, eventos e atividades. Qualquer valor faz a diferença. O pagamento é feito por <strong>PIX</strong> (transferência); o formulário abaixo apenas regista a sua intenção para a associação entrar em contacto — não há cobrança automática no site.</p>
+      <p class="intro">Contribua com o valor que desejar para apoiar as atividades da Betim Cor Brazil. O formulário registra apenas a intenção de doação, sem cobrança automática. Aguarde o contato da associação para receber orientações sobre o pagamento e o envio do comprovante por e-mail.</p>
 
       <section id="secao-pix" class="card pix-card" aria-labelledby="titulo-pix" hidden>
         <h2 id="titulo-pix" class="section-title">Doar via PIX</h2>
@@ -35,27 +37,10 @@
       <section class="card" style="max-width: 560px; margin-bottom: 2rem;" aria-labelledby="titulo-valor">
         <h2 id="titulo-valor" class="section-title">Escolha o valor</h2>
         <form id="form-doacao" aria-label="Formulário de doação">
-          <div class="doacao-opcoes" role="group" aria-label="Valores sugeridos">
-            <label>
-              <input type="radio" name="valor" value="25">
-              <span>R$ 25</span>
-            </label>
-            <label>
-              <input type="radio" name="valor" value="50">
-              <span>R$ 50</span>
-            </label>
-            <label>
-              <input type="radio" name="valor" value="100">
-              <span>R$ 100</span>
-            </label>
-            <label>
-              <input type="radio" name="valor" value="outro">
-              <span>Outro</span>
-            </label>
-          </div>
-          <div class="form-group" id="grupo-outro" style="display: none;">
+          <input type="radio" name="valor" value="outro" checked hidden aria-label="Valor livre">
+          <div class="form-group" id="grupo-outro">
             <label for="valor-outro">Valor (R$)</label>
-            <input type="number" id="valor-outro" name="valor_outro" min="1" step="1" placeholder="Ex: 75">
+            <input type="number" id="valor-outro" name="valor_outro" min="1" step="0.01" placeholder="Informe o valor" required>
           </div>
           <div class="form-group">
             <label for="nome-doacao">Nome (opcional)</label>
@@ -75,19 +60,19 @@
               Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a> *
             </label>
           </div>
-          <div class="form-group" data-turnstile aria-label="Verificação de segurança"></div>
+          <div class="form-group" data-turnstile role="group" aria-label="Verificação de segurança"></div>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary">Registar intenção de doação</button>
           </div>
         </form>
         <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--cinza-600);">
-          Use a chave PIX acima ou aguarde contacto por e-mail. O formulário regista a sua intenção para a equipa.
+          Aguarde as orientações da associação por e-mail antes de efetuar qualquer pagamento.
         </p>
       </section>
 
       <section aria-labelledby="titulo-patrocinio">
         <h2 id="titulo-patrocinio" class="section-title">Seja um patrocinador</h2>
-        <p class="section-intro">Empresas e pessoas físicas podem apoiar de forma recorrente. Conheça nossos patrocinadores na <a href="index.html#titulo-patrocinadores">página inicial</a> e entre em <a href="contato.html">contato</a> para parcerias.</p>
+        <p class="section-intro">Tem interesse em apoiar a causa ou propor uma parceria? Entre em <a href="contato.html">contato</a> para conversar com a associação sobre as possibilidades de contribuição.</p>
       </section>
     </div>
   </main>

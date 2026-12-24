@@ -50,6 +50,8 @@
 
   window.SiteSeo = {
     apply: function (opts) {
+      // Server-rendered metadata is authoritative; static fallback only.
+      if (document.querySelector('link[rel="canonical"]')) return;
       opts = opts || {};
       var title = opts.title || '';
       var desc = opts.description || opts.desc || '';

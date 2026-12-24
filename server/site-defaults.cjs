@@ -39,69 +39,7 @@ module.exports = {
     { id: '2', titulo: 'Estatuto da Associação', arquivo: '', categoria: 'estatuto', visivel: true },
     { id: '3', titulo: 'Relatório de atividades 2024', arquivo: '', categoria: 'relatorio', visivel: true }
   ],
-  institutional: {
-    historia: 'Nossa associação nasceu do desejo de unir a comunidade em torno de causas comuns. Ao longo dos anos, crescemos e ampliamos nosso impacto, sempre mantendo os valores de solidariedade e inclusão.',
-    missao: 'Promover o desenvolvimento social e cultural da comunidade, através de projetos, eventos e ações que fortaleçam os laços entre as pessoas e incentivem a participação cidadã.',
-    visao: 'Ser referência em ações comunitárias e culturais na região, reconhecida pela transparência, pelo impacto positivo e pela capacidade de mobilizar pessoas em prol do bem comum.',
-    objetivos: ['Realizar eventos culturais e formativos', 'Fomentar o voluntariado e a participação', 'Manter canal aberto de comunicação com a sociedade', 'Preservar e divulgar a memória e a cultura local'],
-    email: 'contato@associacao.org.br',
-    telefone: '(00) 0000-0000',
-    facebook: '',
-    instagram: '',
-    youtube: '',
-    pixChave: '',
-    pixTitular: '',
-    pixQrUrl: '',
-    homepage: {
-      titulo: 'Bem-vindo à nossa Associação',
-      subtitulo: 'Unindo pessoas, fortalecendo a comunidade e transformando vidas.',
-      btn1Texto: 'Conheça-nos',
-      btn1Url: 'index.html#nos',
-      btn2Texto: 'Fazer doação',
-      btn2Url: 'doar.html',
-      imagemFundo: ''
-    },
-    voluntariado: {
-      intro: 'Saiba como participar das atividades e contribuir com os projetos da associação.',
-      cartoes: [
-        {
-          titulo: 'Inscreva-se em eventos',
-          texto: 'Muitos eventos precisam de voluntários.',
-          linkUrl: 'eventos.html',
-          linkLabel: 'Ver eventos'
-        },
-        {
-          titulo: 'Entre em contato',
-          texto: 'Use o formulário de contato e escolha o assunto adequado para se candidatar como voluntário.',
-          linkUrl: 'contato.html',
-          linkLabel: 'Formulário de contato'
-        },
-        {
-          titulo: 'Workshop de voluntários',
-          texto: 'Participe do nosso workshop de formação para voluntários.',
-          linkUrl: 'eventos.html',
-          linkLabel: 'Ver datas na agenda'
-        }
-      ],
-      contribuir: [
-        'Apoio em eventos (recepção, organização, divulgação)',
-        'Projetos sociais e culturais (oficinas, palestras, acompanhamento)',
-        'Comunicação e redes sociais',
-        'Manutenção e infraestrutura da sede (quando necessário)'
-      ],
-      ctaTexto: 'Quero ser voluntário',
-      ctaUrl: 'contato.html'
-    },
-    contato: {
-      intro: 'Envie dúvidas, sugestões ou solicitações pelo formulário abaixo.',
-      assuntos: [
-        { value: 'duvida', label: 'Dúvida' },
-        { value: 'sugestao', label: 'Sugestão' },
-        { value: 'solicitacao', label: 'Solicitação / Inscrição' },
-        { value: 'outro', label: 'Outro' }
-      ]
-    }
-  },
+  institutional: require('./conteudo-institucional.cjs').prepararInstitucional(),
   admin_users: [
     { id: '1', usuario: 'admin', senha: 'admin123', nome: 'Administrador', perfil: 'admin' },
     { id: '2', usuario: 'editor', senha: 'editor123', nome: 'Editor', perfil: 'editor' }

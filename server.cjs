@@ -1,6 +1,6 @@
 'use strict';
 
-require('dotenv').config();
+if (process.env.NODE_ENV !== 'test') require('dotenv').config();
 
 const fs = require('fs');
 const path = require('path');
@@ -29,6 +29,8 @@ const inscricaoSave = require('./server/inscricao-save.cjs');
 const stateCleanup = require('./server/state-cleanup.cjs');
 const filiacaoVal = require('./server/filiacao-validacao.cjs');
 const crypto = require('crypto');
+const seo = require('./server/seo.cjs');
+const siteUrl = require('./server/site-url.cjs');
 
 /** Incrementa a cada gravação — invalida cache de GET /api/public. */
 var publicDataRevision = 0;
@@ -184,9 +186,38 @@ async function saveKey(key, payload) {
   if (pgPool) {
     await pgStore.saveKey(pgPool, key, payload);
   } else {
-    var state = await loadState();
+    // Read and write synchronously in file mode; avoid overwriting another key
+    // with an earlier snapshot while an account update is being applied.
+    var state = fs.existsSync(DATA_FILE)
+      ? mergeDefaults(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')))
+      : mergeDefaults({});
     state[key] = payload;
     await saveStateFull(state);
+  }
+  bumpPublicCache();
+}
+
+// Compare-and-swap prevents an older account edit from restoring revoked credentials.
+async function saveAccountKey(key, previous, next) {
+  if (key !== 'admin_users' && key !== 'members') throw new Error('Invalid account collection');
+  var ok = false;
+  if (pgPool) {
+    ok = await pgStore.saveKeyIfUnchanged(pgPool, key, previous, next);
+  } else {
+    // No await between read/compare/write in the file backend.
+    if (fs.existsSync(DATA_FILE)) {
+      var raw = mergeDefaults(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')));
+      if (stateEtag.etagForPayload(raw[key]) === stateEtag.etagForPayload(previous)) {
+        raw[key] = next;
+        fs.writeFileSync(DATA_FILE, JSON.stringify(raw, null, 2), 'utf8');
+        ok = true;
+      }
+    }
+  }
+  if (!ok) {
+    var err = new Error('Dados de acesso alterados. Atualize a pagina e tente novamente.');
+    err.status = 409;
+    throw err;
   }
   bumpPublicCache();
 }
@@ -196,12 +227,14 @@ async function upgradeLegacyPassword(key, userId, plain) {
   var state = await loadState();
   var list = state[key] || [];
   var item = list.find(function (x) { return String(x.id) === String(userId); });
-  if (!item || pwd.isBcryptHash(item.senha)) return;
+  if (!item || item.ativo === false || !pwd.verifyPassword(plain, item.senha)) return null;
+  if (pwd.isBcryptHash(item.senha)) return item;
   var newList = list.map(function (x) {
     if (String(x.id) !== String(userId)) return x;
     return Object.assign({}, x, { senha: pwd.hashPassword(plain) });
   });
-  await saveKey(key, newList);
+  try { await saveAccountKey(key, list, newList); } catch (e) { if (e.status === 409) return null; throw e; }
+  return newList.find(function (x) { return String(x.id) === String(userId); });
 }
 
 function filterPublic(state) {
@@ -241,22 +274,21 @@ function filterMemberBootstrapState(state, usuario) {
     return d.visivel !== false && normalizeDocumentAccess(d) !== 'admin';
   });
   return {
-    events: (state.events || []).filter(function (e) {
-      return e.publicado !== false;
-    }),
+    events: filterPublic(state).events,
     news: (state.news || []).filter(function (n) {
       return n.publicado !== false;
     }),
     blog: (state.blog || []).filter(function (b) {
       return b.publicado !== false;
     }),
-    gallery: state.gallery || [],
-    sponsors: state.sponsors || [],
+    gallery: filterPublic(state).gallery,
+    sponsors: filterPublic(state).sponsors,
     institutional: state.institutional || {},
     documents: documents,
     members: members.map(function (m) {
       var o = Object.assign({}, m);
       o.senha = '';
+      delete o.sessionNonce;
       delete o.resetTokenHash;
       delete o.resetExpires;
       return o;
@@ -280,7 +312,7 @@ function documentRecordForUrl(state, publicUrl) {
 }
 
 function canAccessDocumentUpload(payload, doc) {
-  if (payload && payload.t === 'admin') return true;
+  if (payload && payload.t === 'admin' && payload.perfil === 'admin') return true;
   if (!doc || doc.visivel === false) return false;
   var access = normalizeDocumentAccess(doc);
   if (access === 'publico') return true;
@@ -288,9 +320,16 @@ function canAccessDocumentUpload(payload, doc) {
   return false;
 }
 
+// Derive a signed, non-secret version from the current credentials and authorization.
+function sessionVersion(user) {
+  return crypto.createHmac('sha256', JWT_SECRET).update(JSON.stringify([
+    user.id, user.usuario, user.senha, user.perfil || '', user.ativo !== false, user.sessionNonce || ''
+  ])).digest('hex');
+}
+
 function signAdmin(user) {
   return jwt.sign(
-    { t: 'admin', sub: user.id, perfil: user.perfil || 'editor', usuario: user.usuario, nome: user.nome },
+    { t: 'admin', sub: user.id, perfil: user.perfil || 'editor', usuario: user.usuario, nome: user.nome, sv: sessionVersion(user) },
     JWT_SECRET,
     { expiresIn: '7d' }
   );
@@ -298,7 +337,7 @@ function signAdmin(user) {
 
 function signMember(member) {
   return jwt.sign(
-    { t: 'member', sub: member.id, usuario: member.usuario, nome: member.nome },
+    { t: 'member', sub: member.id, usuario: member.usuario, nome: member.nome, sv: sessionVersion(member) },
     JWT_SECRET,
     { expiresIn: '7d' }
   );
@@ -315,12 +354,37 @@ function getTokenString(req) {
 }
 
 function verifyToken(req) {
+  return req.verifiedSession || null;
+}
+
+// Re-check the current account on every protected request. Legacy tokens without
+// a version are intentionally invalidated once at deployment.
+async function validateCurrentSession(req, res, next) {
   var raw = getTokenString(req);
-  if (!raw) return null;
+  if (!raw) return next();
+  var claims;
   try {
-    return jwt.verify(raw, JWT_SECRET);
+    claims = jwt.verify(raw, JWT_SECRET, { algorithms: ['HS256'] });
   } catch (_e) {
-    return null;
+    return next();
+  }
+  if (!claims.sv || (claims.t !== 'admin' && claims.t !== 'member')) return next();
+  try {
+    var state = await loadState();
+    var users = claims.t === 'admin' ? state.admin_users : state.members;
+    var user = (users || []).find(function (u) {
+      return String(u.id) === String(claims.sub) && u.usuario === claims.usuario;
+    });
+    if (user && user.ativo !== false && claims.sv === sessionVersion(user)) {
+      req.verifiedSession = Object.assign({}, claims, {
+        nome: user.nome,
+        perfil: claims.t === 'admin' ? (user.perfil || 'editor') : undefined
+      });
+    }
+    return next();
+  } catch (err) {
+    console.error('[session]', err.message || err);
+    return res.status(503).json({ error: 'Sessao indisponivel. Tente novamente.' });
   }
 }
 
@@ -372,6 +436,10 @@ app.use(function (req, res, next) {
 });
 app.use('/api', rateLimits.apiGlobal);
 app.use(csrfOriginGuard);
+app.use(function (req, res, next) {
+  if (req.path.indexOf('/api/') === 0 || req.path.indexOf('/uploads/documents/') === 0) return validateCurrentSession(req, res, next);
+  return next();
+});
 
 var logoPath = path.join(PUBLIC_DIR, 'img', 'logo.jpg');
 app.get('/favicon.ico', function (req, res) {
@@ -411,13 +479,14 @@ app.get('/api/config', rateLimits.publicGet, function (req, res) {
 app.get('/api/public', rateLimits.publicGet, async function (req, res) {
   try {
     var state = await loadState();
-    var etag = 'W/"pub-' + publicDataRevision + '"';
+    var publicState = filterPublic(state);
+    var etag = 'W/"pub-' + publicDataRevision + '-' + stateEtag.etagForPayload(publicState) + '"';
     res.setHeader('ETag', etag);
     res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
     if (req.get('If-None-Match') === etag) {
       return res.status(304).end();
     }
-    res.json(filterPublic(state));
+    res.json(publicState);
   } catch (e) {
     console.error(e);
     res.status(e.status || 500).json({ error: String(e.message) });
@@ -480,12 +549,13 @@ app.post('/api/auth/admin', rateLimits.login, async function (req, res) {
     var state = await loadState();
     var users = state.admin_users || [];
     var found = users.find(function (u) {
-      return u.usuario && u.usuario.toLowerCase() === usuario.toLowerCase();
+      return u.ativo !== false && u.usuario && u.usuario.toLowerCase() === usuario.toLowerCase();
     });
     if (!found || !pwd.verifyPassword(senha, found.senha)) {
       return res.status(401).json({ error: 'Usuário ou senha incorretos' });
     }
-    await upgradeLegacyPassword('admin_users', found.id, senha);
+    found = await upgradeLegacyPassword('admin_users', found.id, senha);
+    if (!found || found.ativo === false) return res.status(401).json({ error: 'Acesso indisponivel' });
     var token = signAdmin(found);
     clearSessionCookie(res, COOKIE_MEMBER);
     setSessionCookie(res, COOKIE_ADMIN, token);
@@ -513,7 +583,8 @@ app.post('/api/auth/member', rateLimits.login, async function (req, res) {
     if (!found || !pwd.verifyPassword(senha, found.senha)) {
       return res.status(401).json({ error: 'Usuário ou senha incorretos' });
     }
-    await upgradeLegacyPassword('members', found.id, senha);
+    found = await upgradeLegacyPassword('members', found.id, senha);
+    if (!found || found.ativo === false) return res.status(401).json({ error: 'Acesso indisponivel' });
     var token = signMember(found);
     clearSessionCookie(res, COOKIE_ADMIN);
     setSessionCookie(res, COOKIE_MEMBER, token);
@@ -629,12 +700,17 @@ app.put('/api/state/:key', async function (req, res) {
       body = pwd.mergeMembersSave(stateBefore, body);
     } else if (key === 'admin_users') {
       body = pwd.mergeAdminUsersSave(stateBefore, body);
+      var self = body.find(function (u) { return String(u.id) === String(payload.sub); });
+      if (!self || self.ativo === false || self.perfil !== 'admin' || self.usuario !== payload.usuario) {
+        return res.status(400).json({ error: 'Nao e permitido desativar, remover ou rebaixar a propria conta.' });
+      }
     } else if (key === 'news' || key === 'blog') {
       body = sanitizeContent.sanitizeContentList(body);
     } else if (key === 'institutional') {
       body = institutionalValidate.normalizeInstitutional(body);
     }
-    await saveKey(key, body);
+    if (key === 'members' || key === 'admin_users') await saveAccountKey(key, stateBefore[key], body);
+    else await saveKey(key, body);
     var newEtag = stateEtag.etagForPayload(body);
     if (key !== 'admin_audit_log') {
       try {
@@ -652,8 +728,8 @@ app.put('/api/state/:key', async function (req, res) {
     }
     res.json({ ok: true, etag: newEtag });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: String(e.message) });
+    if (!e.status || e.status >= 500) console.error(e);
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Falha ao guardar os dados.' });
   }
 });
 
@@ -1054,11 +1130,11 @@ app.post('/api/member/change-password', async function (req, res) {
       resetTokenHash: undefined,
       resetExpires: undefined
     });
-    await saveKey('members', updated);
+    await saveAccountKey('members', members, updated);
     res.json({ ok: true });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: String(e.message) });
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Falha ao guardar os dados.' });
   }
 });
 
@@ -1091,8 +1167,11 @@ app.post('/api/auth/member-forgot', rateLimits.formPublico, async function (req,
           resetTokenHash: hashMemberResetToken(token),
           resetExpires: expires
         });
-        await saveKey('members', next);
-        var base = (process.env.SITE_PUBLIC_URL || '').trim().replace(/\/$/, '');
+        try { await saveAccountKey('members', members, next); } catch (e) {
+          if (e.status === 409) return res.json({ ok: true, message: 'Se o utilizador existir e o e-mail estiver configurado, receberá instruções em breve.' });
+          throw e;
+        }
+        var base = siteUrl.origin();
         var link = (base || '') + '/area-membros.html?reset=' + encodeURIComponent(token);
         smtpMail
           .sendPasswordResetEmail(found.email || email, found.nome || found.usuario, link)
@@ -1108,7 +1187,7 @@ app.post('/api/auth/member-forgot', rateLimits.formPublico, async function (req,
     });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: String(e.message) });
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Falha ao guardar os dados.' });
   }
 });
 
@@ -1138,11 +1217,11 @@ app.post('/api/auth/member-reset', rateLimits.formPublico, async function (req, 
       resetTokenHash: undefined,
       resetExpires: undefined
     });
-    await saveKey('members', updated);
+    await saveAccountKey('members', members, updated);
     res.json({ ok: true });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: String(e.message) });
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Falha ao guardar os dados.' });
   }
 });
 
@@ -1152,19 +1231,25 @@ app.patch('/api/member/perfil', async function (req, res) {
   try {
     var b = req.body || {};
     var state = await loadState();
+    var nome = b.nome === undefined ? undefined : clampStr(b.nome, 200);
+    var email = b.email === undefined ? undefined : clampStr(b.email, 200);
+    var telefone = b.telefone === undefined ? undefined : clampStr(b.telefone, 40);
+    if (nome === '' || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      return res.status(400).json({ error: 'Informe nome e e-mail validos.' });
+    }
     var members = (state.members || []).map(function (m) {
-      if (m.id !== payload.sub) return m;
+      if (String(m.id) !== String(payload.sub)) return m;
       return Object.assign({}, m, {
-        nome: b.nome !== undefined ? b.nome : m.nome,
-        email: b.email !== undefined ? b.email : m.email,
-        telefone: b.telefone !== undefined ? b.telefone : m.telefone
+        nome: nome !== undefined ? nome : m.nome,
+        email: email !== undefined ? email : m.email,
+        telefone: telefone !== undefined ? telefone : m.telefone
       });
     });
-    await saveKey('members', members);
+    await saveAccountKey('members', state.members || [], members);
     res.json({ ok: true });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: String(e.message) });
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Falha ao guardar os dados.' });
   }
 });
 
@@ -1183,56 +1268,24 @@ var STATIC_BLOCK_PREFIXES = [
   '/.git'
 ];
 /** Sitemap com páginas estáticas + eventos/notícias/blog publicados. */
+app.get('/robots.txt', rateLimits.publicGet, function (req,res) {
+  res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: ' + siteUrl.absolute('/sitemap.xml') + '\n');
+});
 app.get('/sitemap.xml', rateLimits.publicGet, async function (req, res) {
   try {
-    var state = await loadState();
-    var pub = filterPublic(state);
-    var base = (process.env.SITE_PUBLIC_URL || '').trim().replace(/\/$/, '');
-    var paths = [
-      '/index.html',
-      '/eventos.html',
-      '/noticias.html',
-      '/blog.html',
-      '/galeria.html',
-      '/contato.html',
-      '/voluntariado.html',
-      '/filiacao.html',
-      '/doar.html',
-      '/privacidade.html'
-    ];
-    (pub.events || []).forEach(function (e) {
-      if (e.id) paths.push('/evento.html?id=' + encodeURIComponent(String(e.id)));
-    });
-    (pub.news || []).forEach(function (n) {
-      if (n.id) paths.push('/noticia.html?id=' + encodeURIComponent(String(n.id)));
-    });
-    (pub.blog || []).forEach(function (b) {
-      if (b.id) paths.push('/blog-post.html?id=' + encodeURIComponent(String(b.id)));
-    });
-    var body = paths
-      .map(function (p) {
-        var loc = base ? base + p : p;
-        return '<url><loc>' + loc.replace(/&/g, '&amp;') + '</loc><changefreq>weekly</changefreq></url>';
-      })
-      .join('');
-    var xml =
-      '<?xml version="1.0" encoding="UTF-8"?>' +
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      body +
-      '</urlset>';
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.send(xml);
-  } catch (e) {
-    console.error(e);
-    res.status(500).end();
-  }
+    var pub = filterPublic(await loadState());
+    var body=seo.sitemapPaths(pub).map(function(p){return '<url><loc>'+seo.esc(siteUrl.absolute(p))+'</loc></url>';}).join('');
+    res.setHeader('Content-Type','application/xml; charset=utf-8');
+    res.setHeader('Cache-Control','public, max-age=300');
+    res.send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+body+'</urlset>');
+  } catch (e) { console.error(e); res.status(500).end(); }
 });
 
 registerAdminRoutes(app, {
   verifyToken: verifyToken,
   loadState: loadState,
   saveKey: saveKey,
+  saveAccountKey: saveAccountKey,
   pwd: pwd,
   clampStr: clampStr
 });
@@ -1288,8 +1341,35 @@ app.use('/uploads/documents', async function (req, res, next) {
     return res.status(500).json({ error: String(e.message) });
   }
 });
-app.use('/uploads/gallery', express.static(path.join(__dirname, 'uploads', 'gallery')));
+app.use('/uploads/gallery', express.static(path.join(__dirname, 'uploads', 'gallery')),
+  express.static(path.join(PUBLIC_DIR, 'media-eventos')));
 
+// Initial HTTP response has metadata even for crawlers that do not run scripts.
+app.use(async function (req,res,next) {
+  if(req.method!=='GET' && req.method!=='HEAD') return next();
+  var requested=req.path.toLowerCase();
+  if(requested==='/admin' || requested.indexOf('/admin/')===0 || /^\/area-membros(?:\.html)?$/.test(requested)) {
+    res.setHeader('X-Robots-Tag','noindex, nofollow');
+    return next();
+  }
+  var canonicalPath=requested==='/index.html'||requested==='/index'? '/': requested;
+  if(canonicalPath!=='/' && !canonicalPath.endsWith('.html')) canonicalPath+='.html';
+  if(seo.staticPages.indexOf(canonicalPath)===-1&&!seo.details[canonicalPath])return next();
+  try {
+    var record=null;
+    if(seo.details[canonicalPath]){
+      var pub=filterPublic(await loadState());
+      var id=typeof req.query.id==='string'?req.query.id:'';
+      record=id && (pub[seo.details[canonicalPath]]||[]).find(function(r){return String(r.id)===id;});
+      if(!record){
+        res.setHeader('X-Robots-Tag','noindex, nofollow');
+        return res.status(404).sendFile(path.join(PUBLIC_DIR,'404.html'));
+      }
+    }
+    var html=fs.readFileSync(path.join(PUBLIC_DIR,canonicalPath==='/'?'index.html':canonicalPath.slice(1)),'utf8');
+    res.type('html').send(seo.render(html,canonicalPath,record));
+  } catch(e){console.error('[seo]',e.message||e);return res.status(503).send('Pagina temporariamente indisponivel.');}
+});
 app.use(
   express.static(PUBLIC_DIR, {
     index: ['index.html'],
@@ -1298,6 +1378,7 @@ app.use(
 );
 
 app.use(function (req, res) {
+  res.setHeader('X-Robots-Tag','noindex, nofollow');
   if (req.path.indexOf('/api') === 0) {
     return res.status(404).json({ error: 'Not found' });
   }

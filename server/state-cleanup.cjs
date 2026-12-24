@@ -17,7 +17,7 @@ function cleanupGallery(state, projectRoot) {
     var rel = u.replace(/^\//, '');
     var disk = path.join(projectRoot, rel);
     try {
-      return fs.existsSync(disk);
+      return fs.existsSync(disk) || fs.existsSync(path.join(projectRoot,'public','media-eventos',path.basename(u)));
     } catch (_e) {
       return true;
     }

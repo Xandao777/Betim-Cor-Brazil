@@ -1,6 +1,7 @@
 'use strict';
 
 var bcrypt = require('bcryptjs');
+var crypto = require('crypto');
 var SALT_ROUNDS = 10;
 var MIN_PASSWORD_LENGTH = 8;
 
@@ -58,6 +59,7 @@ function stripPasswordsFromState(state) {
     s.members = s.members.map(function (m) {
       var o = Object.assign({}, m);
       o.senha = '';
+      delete o.sessionNonce;
       delete o.resetTokenHash;
       delete o.resetExpires;
       return o;
@@ -67,10 +69,21 @@ function stripPasswordsFromState(state) {
     s.admin_users = s.admin_users.map(function (u) {
       var o = Object.assign({}, u);
       o.senha = '';
+      delete o.sessionNonce;
       return o;
     });
   }
   return s;
+}
+
+// Server-owned revocation nonce changes whenever authorization changes, including reactivation.
+function preserveSessionNonce(previous, next) {
+  const out = Object.assign({}, next);
+  out.ativo = next.ativo === undefined ? (!previous || previous.ativo !== false) : next.ativo !== false;
+  const changed = !previous || previous.usuario !== out.usuario || previous.senha !== out.senha ||
+    (previous.ativo !== false) !== out.ativo || previous.perfil !== out.perfil;
+  out.sessionNonce = changed ? crypto.randomBytes(24).toString('hex') : (previous.sessionNonce || '');
+  return out;
 }
 
 function mergeMembersSave(state, incoming) {
@@ -95,6 +108,8 @@ function mergeMembersSave(state, incoming) {
     assertPasswordPolicy(senhaIn);
     out.senha = isBcryptHash(senhaIn) ? senhaIn : hashPassword(senhaIn);
     return out;
+  }).map(function (m) {
+    return preserveSessionNonce(prevList.find(function (x) { return String(x.id) === String(m.id); }), m);
   });
 }
 
@@ -107,6 +122,8 @@ function mergeAdminUsersSave(state, incoming) {
     out.usuario = String(out.usuario || '').trim();
     out.nome = String(out.nome || '').trim();
     out.perfil = out.perfil === 'admin' ? 'admin' : 'editor';
+    var previous = prevList.find(function (x) { return String(x.id) === String(out.id); });
+    out.ativo = out.ativo === undefined ? (!previous || previous.ativo !== false) : out.ativo !== false;
     if (!out.usuario || !out.nome) {
       throw validationError('Utilizador e nome sao obrigatorios');
     }
@@ -116,7 +133,7 @@ function mergeAdminUsersSave(state, incoming) {
     return out;
   });
   var adminCount = incoming.filter(function (u) {
-    return (u.perfil || 'editor') === 'admin';
+    return (u.perfil || 'editor') === 'admin' && u.ativo !== false;
   }).length;
   if (adminCount < 1) throw validationError('Mantenha pelo menos um utilizador com perfil admin');
   return incoming.map(function (u) {
@@ -138,6 +155,8 @@ function mergeAdminUsersSave(state, incoming) {
     assertPasswordPolicy(senhaIn);
     out.senha = isBcryptHash(senhaIn) ? senhaIn : hashPassword(senhaIn);
     return out;
+  }).map(function (u) {
+    return preserveSessionNonce(prevList.find(function (x) { return String(x.id) === String(u.id); }), u);
   });
 }
 

@@ -6,13 +6,15 @@
   <meta name="description" content="Site institucional da Associação - História, missão, eventos, notícias e como participar. Conheça nossa causa e contribua.">
   <meta name="keywords" content="associação, eventos, notícias, voluntariado, doação, comunidade">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Associação | Página Inicial">
+  <meta property="og:title" content="Betim Cor Brazil | Página Inicial">
   <meta property="og:description" content="Site institucional da Associação - História, missão, eventos, notícias e como participar.">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:image" content="img/logo.jpg">
-  <title>Associação | Página Inicial</title>
+  <title>Betim Cor Brazil | Página Inicial</title>
   <link rel="icon" href="img/logo.jpg" type="image/jpeg">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/acessibilidade.css">
+  <script src="js/acessibilidade.js" defer></script>
 </head>
 <body>
   <a href="#main" class="skip-link">Ir para o conteúdo principal</a>
@@ -25,9 +27,9 @@
       <div class="container hero-content">
         <div class="hero-layout">
           <div class="hero-copy">
-            <p class="hero-kicker">Cultura <span aria-hidden="true">•</span> Comunidade <span aria-hidden="true">•</span> Transformação</p>
-            <h1 id="hero-titulo">Bem-vindo à nossa Associação</h1>
-            <p class="hero-subtitle" id="hero-subtitulo">Unindo pessoas, fortalecendo a comunidade e transformando vidas.</p>
+            <p class="hero-kicker" id="hero-kicker-confirmado">MOVIMENTO NEGRO</p>
+            <h1 id="hero-titulo">COR BRAZIL</h1>
+            <p class="hero-subtitle" id="hero-subtitulo">BETIM COR BRAZIL</p>
             <div class="hero-cta">
               <a href="index.html#nos" class="btn btn-primary" id="hero-btn1">Conheça-nos</a>
               <a href="doar.html" class="btn btn-secondary" id="hero-btn2">Fazer doação</a>
@@ -55,13 +57,14 @@
     <section id="nos" class="section sobre" aria-labelledby="titulo-nos">
       <div class="container">
         <h2 id="titulo-nos" class="section-title">Nós</h2>
-        <p class="section-intro">Conheça a história, a missão e os objetivos da nossa associação.</p>
+        <p class="section-intro">Associação Cultural Afro-Brasileira Betim Cor BraZil · Betim/MG · Desde 10 de novembro de 1995</p>
+        <p class="section-intro">Cultura afro-brasileira, igualdade racial, solidariedade e inclusão orientam a nossa caminhada em Betim.</p>
 
         <div class="sobre-grid">
           <article class="card card-sobre">
             <div class="card-icon card-icon-red"><span aria-hidden="true">📜</span></div>
             <h3>História</h3>
-            <p data-institucional="historia">Nossa associação nasceu do desejo de unir a comunidade em torno de causas comuns. Ao longo dos anos, crescemos e ampliamos nosso impacto, sempre mantendo os valores de solidariedade e inclusão.</p>
+            <p data-institucional="historia">A Associação Cultural Afro-Brasileira Betim Cor BraZil foi fundada em 10 de novembro de 1995, em Betim (MG), para unir a comunidade em torno de causas comuns.</p>
           </article>
           <article class="card card-sobre">
             <div class="card-icon card-icon-yellow"><span aria-hidden="true">🎯</span></div>
@@ -76,14 +79,7 @@
           <article class="card card-sobre card-objetivos">
             <div class="card-icon card-icon-mixed"><span aria-hidden="true">✓</span></div>
             <h3>Objetivos</h3>
-            <div data-institucional="objetivos">
-              <ul>
-                <li>Realizar eventos culturais e formativos</li>
-                <li>Fomentar o voluntariado e a participação</li>
-                <li>Manter canal aberto de comunicação com a sociedade</li>
-                <li>Preservar e divulgar a memória e a cultura local</li>
-              </ul>
-            </div>
+            <div data-institucional="objetivos"><ul><li>Promover a igualdade racial e combater a discriminação.</li><li>Reduzir desigualdades e ampliar a participação social.</li><li>Promover a dignidade e o bem-estar das pessoas idosas.</li></ul></div>
           </article>
         </div>
       </div>
@@ -92,7 +88,7 @@
     <section class="section eventos-preview" aria-labelledby="titulo-eventos">
       <div class="container">
         <h2 id="titulo-eventos" class="section-title">Eventos e Atividades</h2>
-        <p class="section-intro">Participe dos nossos eventos. Confira o calendário e inscreva-se online.</p>
+        <p class="section-intro">Explore a agenda e a memória cultural da associação, incluindo as divulgações da Feira Afro e do Kizomba. Inscreva-se quando houver eventos com inscrições abertas.</p>
         <div class="eventos-cards" aria-live="polite">
           <p class="admin-aviso secao-carregando">A carregar eventos…</p>
         </div>
@@ -103,7 +99,7 @@
     <section class="section noticias-preview" aria-labelledby="titulo-noticias">
       <div class="container">
         <h2 id="titulo-noticias" class="section-title">Notícias e Atualizações</h2>
-        <p class="section-intro">Projetos em andamento, comunicados e novidades da associação.</p>
+        <p class="section-intro">Acompanhe os comunicados e as novidades quando forem publicados pela associação.</p>
         <div class="noticias-grid" aria-live="polite">
           <p class="admin-aviso secao-carregando">A carregar notícias…</p>
         </div>
@@ -114,7 +110,7 @@
     <section class="section galeria-preview" aria-labelledby="titulo-galeria">
       <div class="container">
         <h2 id="titulo-galeria" class="section-title">Galeria</h2>
-        <p class="section-intro">Fotos e vídeos dos nossos eventos e projetos.</p>
+        <p class="section-intro">Espaço destinado a fotos e vídeos autorizados das atividades culturais da associação.</p>
         <div class="galeria-mini" aria-live="polite">
           <p class="admin-aviso secao-carregando">A carregar galeria…</p>
         </div>
@@ -132,8 +128,8 @@
 
     <section class="section patrocinadores" aria-labelledby="titulo-patrocinadores">
       <div class="container">
-        <h2 id="titulo-patrocinadores" class="section-title">Nossos Patrocinadores</h2>
-        <p class="section-intro">Agradecemos às empresas e pessoas que apoiam nossa causa.</p>
+        <h2 id="titulo-patrocinadores" class="section-title">Apoio e Parcerias</h2>
+        <p class="section-intro">Se você representa uma empresa ou deseja apoiar a valorização da cultura e a igualdade racial, <a href="contato.html">entre em contato com a associação</a>.</p>
         <div class="patrocinadores-grid"></div>
       </div>
     </section>

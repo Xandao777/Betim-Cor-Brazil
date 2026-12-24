@@ -96,7 +96,10 @@
 
     function atualizarTela() {
       var logado = !!(DS && typeof DS.isMemberSession === 'function' && DS.isMemberSession());
-      if (blocoLogin) blocoLogin.style.display = logado ? 'none' : 'block';
+      if (blocoLogin) {
+        blocoLogin.style.display = logado ? 'none' : 'block';
+        document.body.classList.toggle('member-signed-in', logado);
+      }
       if (blocoDashboard) blocoDashboard.style.display = logado ? 'block' : 'none';
       if (logado && nomeMembro) {
         var nome = '';
@@ -214,9 +217,9 @@
           });
         })
         .then(function () {
-          toastOk('Obrigado! O seu pedido foi registado. Use o PIX acima ou aguarde contacto por e-mail.');
+          toastOk('Obrigado! Sua intenção de doação foi registrada. Aguarde o contato por e-mail.');
           formDoacao.reset();
-          grupoOutro.style.display = 'none';
+          grupoOutro.style.display = 'block';
           if (window.TurnstileForms) window.TurnstileForms.reset();
         })
         .catch(function (err) {

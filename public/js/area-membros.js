@@ -45,11 +45,15 @@
 
   function mostrarSecao(id) {
     document.querySelectorAll('.membro-secao').forEach(function (s) { s.classList.remove('ativo'); });
-    document.querySelectorAll('.membro-sidebar a[data-secao]').forEach(function (a) { a.classList.remove('ativo'); });
+    document.querySelectorAll('.membro-sidebar a[data-secao]').forEach(function (a) { a.classList.remove('ativo'); a.removeAttribute('aria-current'); });
     var secao = document.getElementById('secao-' + id);
     var link = document.querySelector('.membro-sidebar a[data-secao="' + id + '"]');
     if (secao) secao.classList.add('ativo');
-    if (link) link.classList.add('ativo');
+    if (link) { link.classList.add('ativo'); link.setAttribute('aria-current', 'page'); }
+    var menu = document.getElementById('member-nav');
+    var toggle = document.getElementById('member-menu-toggle');
+    if (menu) menu.classList.remove('member-nav-open');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
     if (id === 'inicio') preencherDashboard();
     if (id === 'perfil') preencherPerfil();
     if (id === 'documentos') preencherDocumentos();
@@ -260,7 +264,7 @@
               '">Inscrever-se</button>'
             : jaInscrito
               ? '<span class="badge badge-ok">Inscrição confirmada</span>'
-              : '';
+              : '<span class="admin-aviso">' + (e.realizado ? 'Evento passado' : 'Inscrições encerradas') + '</span>';
         return (
           '<article class="evento-card-membro"><div class="evento-card-data"><span class="dia">' +
           fd.dia +
@@ -353,6 +357,24 @@
         mostrarSecao(this.getAttribute('data-secao'));
       });
     });
+    document.querySelectorAll('[data-member-section]').forEach(function (button) {
+      button.addEventListener('click', function () { mostrarSecao(button.getAttribute('data-member-section')); });
+    });
+    var menuToggle = document.getElementById('member-menu-toggle');
+    var memberNav = document.getElementById('member-nav');
+    if (menuToggle && memberNav) {
+      menuToggle.addEventListener('click', function () {
+        var open = memberNav.classList.toggle('member-nav-open');
+        menuToggle.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && memberNav.classList.contains('member-nav-open')) {
+          memberNav.classList.remove('member-nav-open');
+          menuToggle.setAttribute('aria-expanded', 'false');
+          menuToggle.focus();
+        }
+      });
+    }
     var linkSair = document.getElementById('link-sair');
     if (linkSair) linkSair.addEventListener('click', function (e) { e.preventDefault(); document.getElementById('btn-sair') && document.getElementById('btn-sair').click(); });
 
@@ -550,6 +572,7 @@
             formSenha.reset();
             if (window.SiteToast) window.SiteToast.success('Senha atualizada.');
             else toastOk('Senha atualizada.');
+            setTimeout(function () { window.location.reload(); }, 1000);
           })
           .catch(function (err) {
             if (window.SiteToast) window.SiteToast.error(err.message || 'Não foi possível alterar a senha.');

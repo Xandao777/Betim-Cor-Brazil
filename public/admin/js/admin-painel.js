@@ -116,13 +116,18 @@
     link.addEventListener('click', function (e) {
       e.preventDefault();
       var secao = this.getAttribute('data-secao');
-      document.querySelectorAll('.admin-sidebar a[data-secao]').forEach(function (a) { a.classList.remove('ativo'); });
+      document.querySelectorAll('.admin-sidebar a[data-secao]').forEach(function (a) { a.classList.remove('ativo'); a.removeAttribute('aria-current'); });
       this.classList.add('ativo');
+      this.setAttribute('aria-current', 'page');
+      var navSidebar = document.querySelector('.admin-sidebar');
+      var navToggle = document.getElementById('admin-menu-toggle');
+      if (navSidebar) navSidebar.classList.remove('admin-sidebar--open');
+      if (navToggle) navToggle.setAttribute('aria-expanded', 'false');
       document.querySelectorAll('.admin-secao').forEach(function (s) { s.classList.remove('ativo'); });
       var el = document.getElementById('secao-' + secao);
       if (el) el.classList.add('ativo');
-      if (secao === 'dashboard') atualizarDashboard();
-      if (secao === 'formularios') renderFormularios();
+      if (secao === 'dashboard') (window.AdminPainel ? window.AdminPainel.atualizarDashboard : atualizarDashboard)();
+      if (secao === 'formularios') (window.AdminPainel ? window.AdminPainel.renderFormularios : renderFormularios)();
       if (secao === 'inscricoes') renderInscricoes();
       if (secao === 'institucional' && isAdmin) carregarFormInstitucional();
       if (secao === 'patrocinadores') renderPatrocinadores();
@@ -130,6 +135,12 @@
       if (secao === 'documentos' && isAdmin) renderDocumentos();
       if (secao === 'blog') renderBlog();
     });
+  });
+
+  document.querySelectorAll('[data-admin-section]').forEach(function (button) {
+    var link = document.querySelector('.admin-sidebar a[data-secao="' + button.getAttribute('data-admin-section') + '"]');
+    if (!link || link.style.display === 'none') { button.hidden = true; return; }
+    button.addEventListener('click', function () { link.click(); });
   });
 
   function atualizarDashboard() {
@@ -490,10 +501,7 @@
       });
     }
     var header = ['dataInscricao', 'eventoTitulo', 'eventoData', 'origem', 'nome', 'email', 'telefone', 'membroUsuario'];
-    function csvCell(v) {
-      var s = String(v == null ? '' : v).replace(/"/g, '""');
-      return '"' + s + '"';
-    }
+    var csvCell = window.SiteCsv.csvCell;
     var rows = [header.join(';')];
     list.forEach(function (i) {
       rows.push(
@@ -878,6 +886,7 @@
           nomeInscritoHtml(i) +
           '</td><td class="admin-celula-texto">' +
           contactoInscricaoHtml(i) +
+          '</td><td class="admin-celula-texto">' + escHtml(i.observacoes || '-') +
           '</td><td class="acoes"><button type="button" class="btn btn-remove btn-remove-inscricao" data-idx="' +
           w.idx +
           '">Remover</button></td></tr>'
@@ -1268,6 +1277,7 @@
           escHtml(g.tipo || 'imagem') +
           '</td><td>' +
           escHtml(g.categoria || '') +
+          '</td><td>' + (g.publicado === false ? 'Rascunho' : 'Publicado') +
           '</td><td class="acoes"><button type="button" class="btn btn-outline btn-edit-galeria" data-id="' +
           escHtml(g.id) +
           '">Editar</button> <button type="button" class="btn btn-remove btn-remove-galeria" data-id="' +
@@ -1306,6 +1316,7 @@
     document.getElementById('galeria-tipo').value = g.tipo || 'imagem';
     document.getElementById('galeria-url').value = g.url || '';
     document.getElementById('galeria-categoria').value = g.categoria || '';
+    document.getElementById('galeria-publicado').checked = g.publicado !== false;
     var altEl = document.getElementById('galeria-alt');
     if (altEl) altEl.value = g.altText || g.titulo || '';
     var fileInput = document.getElementById('galeria-file');
@@ -1366,7 +1377,8 @@
           tipo: tipo,
           url: mediaUrl,
           categoria: document.getElementById('galeria-categoria').value.trim(),
-          altText: altText
+          altText: altText,
+          publicado: document.getElementById('galeria-publicado').checked
         };
         if (!rec.titulo) {
           toastWarn('Informe o título.');
@@ -1420,7 +1432,7 @@
       var list = D.getMembers() || [];
       tbody.innerHTML = list.map(function (m) {
         var status = m.ativo !== false ? '<span class="badge badge-ok">Ativo</span>' : '<span class="badge badge-rascunho">Inativo</span>';
-        return '<tr><td>' + (m.usuario || '') + '</td><td>' + (m.nome || '') + '</td><td>' + status + '</td><td class="acoes"><button type="button" class="btn btn-outline btn-edit-membro" data-id="' + m.id + '">Editar</button> <button type="button" class="btn btn-remove btn-remove-membro" data-id="' + m.id + '">Excluir</button></td></tr>';
+        return '<tr><td>' + escHtml(m.usuario || '') + '</td><td>' + escHtml(m.nome || '') + '</td><td>' + status + '</td><td class="acoes"><button type="button" class="btn btn-outline btn-edit-membro" data-id="' + attrSafe(m.id) + '">Editar</button> <button type="button" class="btn btn-remove btn-remove-membro" data-id="' + attrSafe(m.id) + '">Excluir</button></td></tr>';
       }).join('');
       tbody.querySelectorAll('.btn-edit-membro').forEach(function (b) { b.addEventListener('click', function () { editarMembro(this.getAttribute('data-id')); }); });
       tbody.querySelectorAll('.btn-remove-membro').forEach(function (b) { b.addEventListener('click', function () { if (confirm('Excluir membro?')) removerMembro(this.getAttribute('data-id')); }); });
@@ -1616,7 +1628,7 @@
       if (p.logo && String(p.logo).trim()) {
         thumb = '<img src="' + escHtml(p.logo) + '" alt="" class="admin-patroc-thumb" loading="lazy">';
       }
-      return '<tr><td class="admin-patroc-cell">' + thumb + '<span>' + escHtml(p.nome || '') + '</span></td><td class="acoes"><button type="button" class="btn btn-outline btn-edit-patroc" data-id="' + escHtml(p.id) + '">Editar</button> <button type="button" class="btn btn-remove btn-remove-patroc" data-id="' + escHtml(p.id) + '">Excluir</button></td></tr>';
+      return '<tr><td class="admin-patroc-cell">' + thumb + '<span>' + escHtml(p.nome || '') + '</span></td><td>' + (p.publicado === false ? 'Rascunho' : 'Publicado') + '</td><td class="acoes"><button type="button" class="btn btn-outline btn-edit-patroc" data-id="' + escHtml(p.id) + '">Editar</button> <button type="button" class="btn btn-remove btn-remove-patroc" data-id="' + escHtml(p.id) + '">Excluir</button></td></tr>';
     }).join('');
     tbody.querySelectorAll('.btn-edit-patroc').forEach(function (b) { b.addEventListener('click', function () { editarPatroc(this.getAttribute('data-id')); }); });
     tbody.querySelectorAll('.btn-remove-patroc').forEach(function (b) { b.addEventListener('click', function () { if (confirm('Excluir?')) removerPatroc(this.getAttribute('data-id')); }); });
@@ -1630,6 +1642,7 @@
     document.getElementById('patroc-descricao').value = p.descricao || '';
     document.getElementById('patroc-logo').value = p.logo || '';
     document.getElementById('patroc-url').value = p.url || '';
+    document.getElementById('patroc-publicado').checked = p.publicado !== false;
     document.getElementById('form-patroc-titulo').textContent = 'Editar patrocinador';
     formPatrocCard.style.display = 'block';
   }
@@ -1657,7 +1670,8 @@
         nome: document.getElementById('patroc-nome').value.trim(),
         descricao: document.getElementById('patroc-descricao').value.trim(),
         logo: document.getElementById('patroc-logo').value.trim(),
-        url: document.getElementById('patroc-url').value.trim()
+        url: document.getElementById('patroc-url').value.trim(),
+        publicado: document.getElementById('patroc-publicado').checked
       };
       var fileP = document.getElementById('patroc-logo-file') && document.getElementById('patroc-logo-file').files[0];
       function salvarPatroc(logoUrl) {

@@ -8,8 +8,11 @@
   <link rel="icon" href="../img/logo.jpg" type="image/jpeg">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/painel-v2.css">
+  <link rel="stylesheet" href="../css/acessibilidade.css">
+  <script src="../js/acessibilidade.js" defer></script>
 </head>
-<body class="admin-app">
+<body class="admin-app admin-v2">
   <div class="admin-painel">
     <aside class="admin-sidebar" aria-label="Menu do painel">
       <div class="admin-sidebar-brand">
@@ -21,7 +24,7 @@
       </div>
       <nav class="admin-sidebar-nav" id="admin-sidebar-nav" aria-label="Secções">
         <span class="admin-sidebar-group">Geral</span>
-        <a href="#" data-secao="dashboard" class="ativo"><span class="admin-sidebar-link-text">Dashboard</span></a>
+        <a href="#" data-secao="dashboard" class="ativo" aria-current="page"><span class="admin-sidebar-link-text">Visão geral</span></a>
         <a href="#" data-secao="formularios"><span class="admin-sidebar-link-text">Formulários recebidos</span></a>
         <span class="admin-sidebar-group">Conteúdo</span>
         <a href="#" data-secao="eventos"><span class="admin-sidebar-link-text">Eventos</span></a>
@@ -62,21 +65,12 @@
 
       <!-- Dashboard -->
       <section id="secao-dashboard" class="admin-secao ativo">
-        <h1>Dashboard</h1>
-        <p class="admin-secao-intro">Visão geral do site e atalhos rápidos.</p>
+        <p class="admin-page-label">ADMINISTRAÇÃO · BETIM COR BRAZIL</p>
+        <h1>Visão geral</h1>
+        <p class="admin-secao-intro">Acompanhe a atividade da associação e vá direto às tarefas do dia.</p>
         <p id="dashboard-status-linha" class="admin-aviso admin-status-linha"></p>
-        <div class="card admin-deploy-card" id="dashboard-deploy-wrap" style="display: none;">
-          <h3>Configuração de produção</h3>
-          <p class="admin-secao-intro">Revise SMTP, uploads e conteúdo antes de abrir o site ao público. Guia: <code>docs/FASE-C-GUIA.md</code> e <code>docs/RAILWAY-CHECKLIST.md</code>.</p>
-          <ul id="dashboard-deploy-checklist" class="admin-deploy-checklist"></ul>
-          <p id="dashboard-deploy-warnings" class="admin-aviso admin-deploy-warnings"></p>
-          <div class="form-actions admin-deploy-actions">
-            <button type="button" id="btn-test-smtp" class="btn btn-outline btn-sm">Enviar e-mail de teste SMTP</button>
-            <a href="#" id="admin-link-site-deploy" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Abrir site público</a>
-          </div>
-          <p id="dashboard-deploy-test-result" class="admin-aviso" hidden></p>
-        </div>
         <div class="admin-dashboard-grid" id="admin-dashboard-cards"></div>
+        <section class="admin-quick-actions" aria-label="Ações frequentes"><h2>Acesso rápido</h2><div><button type="button" data-admin-section="formularios">Formulários recebidos</button><button type="button" data-admin-section="eventos">Gerenciar eventos</button><button type="button" data-admin-section="noticias">Publicar conteúdo</button></div></section>
         <div class="admin-dashboard-duo">
           <div class="admin-form-card">
             <h3>Próximos eventos</h3>
@@ -116,8 +110,20 @@
           </div>
           <ul id="dashboard-audit-list" class="admin-audit-list"></ul>
         </div>
-      </section>
 
+        <details class="card admin-deploy-card" id="dashboard-deploy-wrap" style="display: none;">
+          <summary>Configuração técnica da produção</summary>
+          <p id="dashboard-status-linha" class="admin-aviso admin-status-linha"></p>
+          <p class="admin-secao-intro">Revise SMTP, uploads e conteúdo antes de abrir o site ao público. Guia: <code>docs/FASE-C-GUIA.md</code> e <code>docs/RAILWAY-CHECKLIST.md</code>.</p>
+          <ul id="dashboard-deploy-checklist" class="admin-deploy-checklist"></ul>
+          <p id="dashboard-deploy-warnings" class="admin-aviso admin-deploy-warnings"></p>
+          <div class="form-actions admin-deploy-actions">
+            <button type="button" id="btn-test-smtp" class="btn btn-outline btn-sm">Enviar e-mail de teste SMTP</button>
+            <a href="#" id="admin-link-site-deploy" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Abrir site público</a>
+          </div>
+          <p id="dashboard-deploy-test-result" class="admin-aviso" hidden></p>
+        </details>
+      </section>
       <!-- Formulários do site -->
       <section id="secao-formularios" class="admin-secao">
         <h1>Formulários recebidos</h1>
@@ -275,6 +281,7 @@
                 <th>Origem</th>
                 <th>Inscrito</th>
                 <th>Contacto</th>
+                <th>Observações</th>
                 <th class="acoes">Ações</th>
               </tr>
             </thead>
@@ -416,6 +423,7 @@
               <label for="galeria-alt">Texto alternativo (acessibilidade) *</label>
               <input type="text" id="galeria-alt" required placeholder="Descreva a imagem para leitores de ecrã">
             </div>
+            <div class="form-group"><label><input type="checkbox" id="galeria-publicado" checked> Publicado no site</label></div>
             <div class="form-actions">
               <button type="submit" class="btn btn-primary">Salvar</button>
               <button type="button" id="galeria-cancelar" class="btn btn-outline">Cancelar</button>
@@ -425,7 +433,7 @@
         <p><button type="button" id="btn-nova-midia" class="btn btn-primary">+ Nova mídia</button></p>
         <div class="admin-tabela-wrapper">
           <table class="admin-tabela" id="tabela-galeria">
-            <thead><tr><th>Ordem</th><th>Título</th><th>Tipo</th><th>Categoria</th><th class="acoes">Ações</th></tr></thead>
+            <thead><tr><th>Ordem</th><th>Título</th><th>Tipo</th><th>Categoria</th><th>Status</th><th class="acoes">Ações</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -563,6 +571,7 @@
               <label for="patroc-url">Site do patrocinador (opcional)</label>
               <input type="text" id="patroc-url" placeholder="https://…" autocomplete="off">
             </div>
+            <div class="form-group"><label><input type="checkbox" id="patroc-publicado" checked> Publicado no site</label></div>
             <div class="form-actions">
               <button type="submit" class="btn btn-primary">Salvar</button>
               <button type="button" id="patroc-cancelar" class="btn btn-outline">Cancelar</button>
@@ -572,7 +581,7 @@
         <p><button type="button" id="btn-novo-patroc" class="btn btn-primary">+ Novo patrocinador</button></p>
         <div class="admin-tabela-wrapper">
           <table class="admin-tabela" id="tabela-patrocinadores">
-            <thead><tr><th>Nome</th><th class="acoes">Ações</th></tr></thead>
+            <thead><tr><th>Nome</th><th>Status</th><th class="acoes">Ações</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -819,7 +828,7 @@
         <button type="button" id="btn-backup-json" class="btn btn-outline">Descarregar backup (JSON)</button></p>
         <div class="admin-tabela-wrapper">
           <table class="admin-tabela" id="tabela-admin-users">
-            <thead><tr><th>Utilizador</th><th>Nome</th><th>Perfil</th><th class="acoes">Ações</th></tr></thead>
+            <thead><tr><th>Utilizador</th><th>Nome</th><th>Perfil</th><th>Status</th><th class="acoes">Ações</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -839,6 +848,7 @@
   <script src="../js/dados-site.js"></script>
   <script src="../js/toast.js"></script>
   <script src="js/admin-editor.js"></script>
+  <script src="../js/csv-safe.js"></script>
   <script src="js/admin-painel.js"></script>
   <script src="js/admin-melhorias.js"></script>
 </body>

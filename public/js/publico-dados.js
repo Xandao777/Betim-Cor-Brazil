@@ -101,6 +101,7 @@
             '<div>' +
               '<h3>' + escapeHtml(e.titulo || '') + '</h3>' +
               metaHtml +
+              '<p class="admin-aviso">' + (e.realizado ? 'Evento passado' : (e.inscricoesAtivas === false ? 'Inscrições encerradas' : 'Inscrições abertas')) + '</p>' +
               '<p>' + escapeHtml(e.descricao || '') + '</p>' +
               '<span class=\"link-cta\">Ver detalhes do evento</span>' +
             '</div>' +
@@ -127,12 +128,13 @@
       .sort(function (a, b) {
         return (a.data || '').localeCompare(b.data || '');
       });
-    var list = publicados
-      .filter(function (e) {
-        return e.destaque;
-      })
-      .slice(0, 3);
-    if (list.length === 0) list = publicados.slice(0, 3);
+    var futuros = publicados.filter(function(e) { return !e.realizado; });
+    var realizados = publicados.filter(function(e) { return e.realizado; }).reverse();
+    var list = futuros.filter(function (e) { return e.destaque; }).slice(0, 3);
+    if (list.length === 0) list = futuros.slice(0, 3);
+    if (list.length === 0) list = realizados.slice(0, 3);
+    var heading = document.getElementById('titulo-eventos');
+    if (heading && list.length && list.every(function(e) { return e.realizado; })) heading.textContent = 'Memória de eventos e atividades';
     if (list.length === 0) {
       container.innerHTML = '<p class="admin-aviso">Nenhum evento publicado no momento.</p>';
       return;
@@ -151,7 +153,7 @@
           fd.mes +
           '</span></div><h3>' +
           escapeHtml(e.titulo || '') +
-          '</h3><p>' +
+          '</h3><p class="admin-aviso">' + (e.realizado ? 'Evento passado' : (e.inscricoesAtivas === false ? 'Inscrições encerradas' : 'Inscrições abertas')) + '</p><p>' +
           escapeHtml(e.descricao || '') +
           '</p><a href="' +
           href +
@@ -179,7 +181,7 @@
       .slice(0, 3);
     if (list.length === 0) list = publicadas.slice(0, 3);
     if (list.length === 0) {
-      container.innerHTML = '<p class="admin-aviso">Nenhuma notícia publicada no momento.</p>';
+      container.closest('section').hidden = true;
       return;
     }
     container.innerHTML = list
@@ -210,11 +212,11 @@
     if (!container) return;
     var list = (D.getGallery() || [])
       .filter(function (g) {
-        return g.url;
+        return g.publicado !== false && g.url;
       })
       .slice(0, 4);
     if (list.length === 0) {
-      container.innerHTML = '<p class="admin-aviso">Nenhuma imagem na galeria no momento.</p>';
+      container.closest('section').hidden = true;
       return;
     }
     container.innerHTML = list
@@ -377,7 +379,7 @@
     function escapeHtml(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
-    var list = D.getGallery() || [];
+    var list = (D.getGallery() || []).filter(function (g) { return g.publicado !== false; });
     if (list.length === 0) {
       container.innerHTML = '<p class="galeria-vazio">Nenhuma mídia na galeria no momento.</p>';
       return;
@@ -417,9 +419,9 @@
       if (/^https?:\/\//i.test(s)) return s;
       return 'https://' + s;
     }
-    var list = D.getSponsors() || [];
+    var list = (D.getSponsors() || []).filter(function (p) { return p.publicado !== false; });
     if (list.length === 0) {
-      container.innerHTML = '<p class="patrocinadores-vazio">Nenhum patrocinador cadastrado no momento.</p>';
+      container.closest('section').hidden = true;
       return;
     }
     container.innerHTML = list.map(function (p) {
@@ -444,8 +446,8 @@
     var inst = D.getInstitutional() || {};
 
     var DEFAULT_HOMEPAGE = {
-      titulo: 'Bem-vindo à nossa Associação',
-      subtitulo: 'Unindo pessoas, fortalecendo a comunidade e transformando vidas.',
+      titulo: 'COR BRAZIL',
+      subtitulo: 'BETIM COR BRAZIL',
       btn1Texto: 'Conheça-nos',
       btn1Url: 'index.html#nos',
       btn2Texto: 'Fazer doação',
@@ -453,21 +455,35 @@
       imagemFundo: ''
     };
     var DEFAULT_VOLUNTARIADO = {
-      intro: 'Saiba como participar das atividades e contribuir com os projetos da associação.',
-      cartoes: [
-        { titulo: 'Inscreva-se em eventos', texto: 'Muitos eventos precisam de voluntários.', linkUrl: 'eventos.html', linkLabel: 'Ver eventos' },
-        { titulo: 'Entre em contato', texto: 'Use o formulário de contato para se candidatar como voluntário.', linkUrl: 'contato.html', linkLabel: 'Formulário de contato' },
-        { titulo: 'Workshop de voluntários', texto: 'Participe do nosso workshop de formação para voluntários.', linkUrl: 'eventos.html', linkLabel: 'Ver datas na agenda' }
-      ],
-      contribuir: [
-        'Apoio em eventos (recepção, organização, divulgação)',
-        'Projetos sociais e culturais (oficinas, palestras, acompanhamento)',
-        'Comunicação e redes sociais',
-        'Manutenção e infraestrutura da sede (quando necessário)'
-      ],
-      ctaTexto: 'Quero ser voluntário',
-      ctaUrl: 'contato.html'
-    };
+  "intro": "Pessoas com 18 anos ou mais e disposição para o trabalho voluntário podem colaborar, de acordo com seu tempo disponível.",
+  "cartoes": [
+    {
+      "titulo": "Manifeste seu interesse",
+      "texto": "Conte à associação como gostaria de contribuir.",
+      "linkUrl": "contato.html",
+      "linkLabel": "Entre em contato"
+    },
+    {
+      "titulo": "Disponibilidade",
+      "texto": "Participe de acordo com o tempo que você tem disponível.",
+      "linkUrl": "contato.html",
+      "linkLabel": "Fale conosco"
+    },
+    {
+      "titulo": "Acompanhe as atividades",
+      "texto": "Conheça os eventos e iniciativas divulgados pela associação.",
+      "linkUrl": "eventos.html",
+      "linkLabel": "Ver eventos"
+    }
+  ],
+  "contribuir": [
+    "Ter 18 anos ou mais.",
+    "Ter disposição para o trabalho voluntário.",
+    "Informar a disponibilidade e as formas de contribuição no contato com a associação."
+  ],
+  "ctaTexto": "Quero ser voluntário",
+  "ctaUrl": "contato.html"
+};
     var DEFAULT_CONTATO = {
       intro: 'Envie dúvidas, sugestões ou solicitações pelo formulário abaixo.',
       assuntos: [

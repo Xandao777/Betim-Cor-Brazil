@@ -7,6 +7,7 @@ function registerAdminRoutes(app, deps) {
   var verifyToken = deps.verifyToken;
   var loadState = deps.loadState;
   var saveKey = deps.saveKey;
+  var saveAccountKey = deps.saveAccountKey;
   var pwd = deps.pwd;
 
   function requireAdmin(req, res, next) {
@@ -66,7 +67,7 @@ function registerAdminRoutes(app, deps) {
       var atual = b.senhaAtual != null ? String(b.senhaAtual) : '';
       var nova = b.senhaNova != null ? String(b.senhaNova) : '';
       if (!atual || !nova) return res.status(400).json({ error: 'Preencha a senha atual e a nova senha' });
-      if (nova.length < 6) return res.status(400).json({ error: 'A nova senha deve ter pelo menos 6 caracteres' });
+      try { pwd.assertPasswordPolicy(nova); } catch (e) { return res.status(400).json({ error: e.message }); }
       var payload = req.adminPayload;
       var state = await loadState();
       var users = state.admin_users || [];
@@ -80,11 +81,11 @@ function registerAdminRoutes(app, deps) {
       }
       var updated = users.slice();
       updated[ix] = Object.assign({}, u, { senha: pwd.hashPassword(nova) });
-      await saveKey('admin_users', updated);
+      await saveAccountKey('admin_users', users, updated);
       res.json({ ok: true });
     } catch (e) {
       console.error(e);
-      res.status(500).json({ error: String(e.message) });
+      res.status(e.status || 500).json({ error: e.status ? e.message : 'Falha ao guardar os dados.' });
     }
   });
 

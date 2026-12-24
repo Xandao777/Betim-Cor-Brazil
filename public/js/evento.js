@@ -100,7 +100,7 @@
             (ev.local ? '<li><strong>Local:</strong> ' + esc(ev.local) + '</li>' : '') +
             (ev.vagas ? '<li><strong>Vagas:</strong> ' + esc(String(ev.vagas)) + '</li>' : '') +
           '</ul>' +
-          gratuitoHtml +
+          (ev.realizado ? '<p class="admin-aviso">Evento passado.</p>' : gratuitoHtml) +
           (ev.inscricoesAtivas === false
             ? '<p class="admin-aviso">Inscrições encerradas para este evento.</p>'
             : '<button type="button" class="btn btn-primary btn-hero-inscricao">Inscrever-se</button>') +
@@ -144,7 +144,7 @@
         }
         if (boxInscricao) {
           boxInscricao.style.display = 'block';
-          var first = boxInscricao.querySelector('input:not([type="hidden"]):not([readonly]), textarea, button');
+          var first = boxInscricao.querySelector('#nome-insc');
           if (first) first.focus();
         }
       }
@@ -224,6 +224,7 @@
           nome: nome,
           email: email,
           telefone: telefone,
+          observacoes: document.getElementById('obs-insc').value.trim(),
           dataInscricao: hoje,
           website: hp ? hp.value : '',
           consentimento: true
@@ -288,9 +289,9 @@
       document.addEventListener('keydown', function (evKey) {
         if (evKey.key === 'Escape' && modal.classList.contains('aberto')) fecharModal();
         if (evKey.key === 'Tab' && modal.classList.contains('aberto') && boxInscricao) {
-          var focusable = boxInscricao.querySelectorAll(
+          var focusable = Array.from(boxInscricao.querySelectorAll(
             'button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), a[href]'
-          );
+          )).filter(function(el) { return el.tabIndex >= 0 && el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"]'); });
           if (focusable.length < 2) return;
           var first = focusable[0];
           var last = focusable[focusable.length - 1];
