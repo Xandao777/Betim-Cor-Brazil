@@ -11,7 +11,7 @@ Use ao configurar ou rever o deploy em [Railway](https://railway.app).
 | `DATABASE_URL` | Sim (produção) | Referência ao plugin Postgres do projeto |
 | `JWT_SECRET` | Sim | String aleatória com **≥ 16** caracteres |
 | `NODE_ENV` | Sim | `production` |
-| `SITE_PUBLIC_URL` | Recomendado | `https://betim-cor-brazil-production.up.railway.app` (sem barra final) |
+| `SITE_PUBLIC_URL` | Recomendado | `https://www.betimcorbrazil.com.br` (sem barra final) |
 | `ALLOW_DEMO_SEED` | Não em produção | `0` ou omitir — não criar contas demo |
 
 ## SMTP (e-mails)
@@ -42,7 +42,7 @@ Sem estas variáveis, os formulários funcionam sem widget.
 
 Escolher **uma** opção:
 
-1. **Volume Railway** montado em `/uploads` no serviço web  
+1. **Volume Railway** montado em `/app/uploads` no serviço web
 2. **S3 / Cloudflare R2:** `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL_BASE`, etc. (ver `.env.example`)
 
 Sem isto, imagens e PDF podem **perder-se** após redeploy.
@@ -58,7 +58,7 @@ Sem isto, imagens e PDF podem **perder-se** após redeploy.
 - [ ] Login admin com conta real (não demo)  
 - [ ] Gravar conteúdo institucional (PIX, redes, contacto)  
 - [ ] Testar inscrição em evento + e-mail  
-- [ ] Download backup JSON no painel (admin)  
+- [ ] Confirmar risco de perda de uploads sem volume/backup (responsável optou por não contratar armazenamento)
 - [ ] Confirmar `GET /api/health` → `{"ok":true}`  
 
 ## Monitorização (opcional)

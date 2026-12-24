@@ -15,6 +15,14 @@
       nav.classList.toggle('active');
       menuToggle.setAttribute('aria-label', expanded ? 'Abrir menu' : 'Fechar menu');
     });
+    document.addEventListener('keydown', function(e) {
+      if(e.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+        menuToggle.setAttribute('aria-expanded','false');
+        nav.classList.remove('active');
+        menuToggle.setAttribute('aria-label','Abrir menu');
+        menuToggle.focus();
+      }
+    });
     nav.querySelectorAll('a').forEach(function (link) {
       link.addEventListener('click', function () {
         menuToggle.setAttribute('aria-expanded', 'false');

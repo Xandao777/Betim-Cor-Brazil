@@ -15,6 +15,8 @@ function getSeedDefaults(DEFAULTS) {
   var copy = JSON.parse(JSON.stringify(DEFAULTS));
   copy.admin_users = [];
   copy.members = [];
+  // Uma instalação nova em produção não publica exemplos fictícios.
+  ['events', 'news', 'blog', 'gallery', 'sponsors', 'documents'].forEach(function (key) { copy[key] = []; });
   return copy;
 }
 

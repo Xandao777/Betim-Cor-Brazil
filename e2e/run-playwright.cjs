@@ -8,7 +8,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const PORT = process.env.PORT || '3099';
 const HEALTH_URL = 'http://127.0.0.1:' + PORT + '/api/health';
-const DATA_FILE = process.env.SITE_DATA_FILE || path.join(ROOT, 'data', 'e2e-site-data.json');
+const DATA_FILE = process.env.SITE_DATA_FILE || path.join(require('os').tmpdir(), 'betim-e2e-' + require('crypto').randomUUID() + '.json');
 
 function sleep(ms) {
   return new Promise(function (resolve) {
@@ -53,9 +53,16 @@ function stopServer(server) {
 }
 
 async function main() {
+  var testEnv = Object.assign({}, process.env, {
+    NODE_ENV: 'test', ALLOW_DEMO_SEED: '1', DATABASE_URL: '', SMTP_HOST: '',
+    S3_BUCKET: '', TURNSTILE_SECRET_KEY: '', TURNSTILE_SITE_KEY: '', RAILWAY_ENVIRONMENT: '',
+    FORCE_SECURE_COOKIES: '', JWT_SECRET: 'e2e-local-fixture-only',
+    RATE_LIMIT_API_MAX: '999999', RATE_LIMIT_PUBLIC_GET_MAX: '999999', RATE_LIMIT_LOGIN_MAX: '999999',
+    RATE_LIMIT_INSCRICAO_PUBLICA_MAX: '999999', RATE_LIMIT_FORM_PUBLICO_MAX: '999999'
+  });
   var server = spawn(process.execPath, ['server.cjs'], {
     cwd: ROOT,
-    env: Object.assign({}, process.env, {
+    env: Object.assign({}, testEnv, {
       PORT: PORT,
       SITE_DATA_FILE: DATA_FILE
     }),
@@ -83,7 +90,7 @@ async function main() {
     var args = [cli, 'test'].concat(process.argv.slice(2));
     var pw = spawn(process.execPath, args, {
       cwd: ROOT,
-      env: Object.assign({}, process.env, {
+      env: Object.assign({}, testEnv, {
         PLAYWRIGHT_SKIP_WEBSERVER: '1',
         PORT: PORT,
         SITE_DATA_FILE: DATA_FILE

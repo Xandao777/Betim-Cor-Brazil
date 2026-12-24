@@ -181,9 +181,7 @@
     }
 
     function exportCsv(filename, header, rows) {
-      function cell(v) {
-        return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-      }
+      var cell = window.SiteCsv.csvCell;
       var lines = [header.map(cell).join(';')];
       rows.forEach(function (row) {
         lines.push(row.map(cell).join(';'));
@@ -1036,7 +1034,8 @@
             return r.json().then(function (j) {
               if (!r.ok) throw new Error(j.error || r.statusText);
               formSenha.reset();
-              AP.toastOk('Senha atualizada.');
+              AP.toastOk('Senha atualizada. Entre novamente.');
+              setTimeout(function () { window.location.href = 'index.html'; }, 1000);
             });
           })
           .catch(AP.errSave);
@@ -1061,12 +1060,32 @@
               escHtml(u.nome) +
               '</td><td>' +
               escHtml(u.perfil || 'editor') +
+              '</td><td>' + (u.ativo === false ? 'Desativado' : 'Ativo') +
               '</td><td class="acoes"><button type="button" class="btn btn-outline btn-sm btn-edit-admin-user" data-id="' +
               attrSafe(u.id) +
-              '">Editar</button></td></tr>'
+              '">Editar</button>' + (u.usuario !== AP.sessao.usuario ? ' <button type="button" class="btn btn-outline btn-sm btn-toggle-admin-user" data-id="' + attrSafe(u.id) + '">' + (u.ativo === false ? 'Reativar' : 'Desativar') + '</button>' : '') + '</td></tr>'
             );
           })
           .join('');
+        tbody.querySelectorAll('.btn-toggle-admin-user').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var clickedId = b.getAttribute('data-id');
+            var target = list.find(function (u) { return String(u.id) === String(clickedId); });
+            if (!target || target.usuario === AP.sessao.usuario) return;
+            var enable = target.ativo === false;
+            confirmar(enable ? 'Reativar esta conta? O utilizador devera fazer um novo login.' :
+              'Desativar esta conta? As sessoes existentes perderao acesso, mas o historico sera preservado.',
+              enable ? 'Reativar conta' : 'Desativar conta').then(function (ok) {
+              if (!ok) return;
+              var next = list.map(function (u) { return String(u.id) === String(clickedId) ? Object.assign({}, u, { ativo: enable }) : u; });
+              showSaving(true);
+              D.setAdminUsers(next).then(function () { return D.refresh(); }).then(function () {
+                renderAdminUsers();
+                AP.toastOk(enable ? 'Conta reativada.' : 'Conta desativada.');
+              }).catch(AP.errSave).finally(function () { showSaving(false); });
+            });
+          });
+        });
         tbody.querySelectorAll('.btn-edit-admin-user').forEach(function (b) {
           b.addEventListener('click', function () {
             var u = list.find(function (x) {
@@ -1182,6 +1201,13 @@
       menuBtn.addEventListener('click', function () {
         var open = sidebarEl.classList.toggle('admin-sidebar--open');
         menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && sidebarEl.classList.contains('admin-sidebar--open')) {
+          sidebarEl.classList.remove('admin-sidebar--open');
+          menuBtn.setAttribute('aria-expanded', 'false');
+          menuBtn.focus();
+        }
       });
       document.addEventListener('click', function (ev) {
         if (!sidebarEl.classList.contains('admin-sidebar--open')) return;

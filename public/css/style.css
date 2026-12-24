@@ -987,6 +987,7 @@ a.patrocinador-item.patrocinador-item--link:hover {
 #evento-inscricao {
   position: fixed;
   inset: 0;
+  margin: 0;
   display: none;
   align-items: center;
   justify-content: center;
@@ -996,14 +997,21 @@ a.patrocinador-item.patrocinador-item--link:hover {
 }
 #evento-inscricao.aberto { display: flex; }
 #evento-inscricao .inscricao-box {
+  position: relative;
   max-width: 640px;
   width: 100%;
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: 2.5rem;
 }
 /* Botão X para fechar o modal */
 .inscricao-fechar {
   position: absolute;
-  top: 370px;
-  left: 1670px;
+  top: 0.65rem;
+  right: 0.75rem;
+  min-width: 44px;
+  min-height: 44px;
   border: none;
   background: rgb(255, 255, 255);
   font-size: 1.4rem;

@@ -29,6 +29,7 @@ function buildInscricaoItem(valid, body, membroUsuario) {
     item.nome = valid.nome;
     item.email = valid.email;
     item.telefone = valid.telefone || '';
+    if (valid.observacoes) item.observacoes = valid.observacoes;
   }
   return item;
 }

@@ -1,4 +1,5 @@
 'use strict';
+const eventoStatus = require('./evento-status.cjs');
 
 function clampStr(v, max) {
   if (v === undefined || v === null) return '';
@@ -42,7 +43,7 @@ function validateEventoParaInscricao(state, eventoId) {
     return { ok: false, status: 400, error: 'Inscrições encerradas para este evento.' };
   }
   if (ev.data) {
-    var hoje = new Date().toISOString().slice(0, 10);
+    var hoje = eventoStatus.hojeBetim();
     if (String(ev.data) < hoje) {
       return { ok: false, status: 400, error: 'Este evento já ocorreu.' };
     }
@@ -103,7 +104,8 @@ function validateInscricaoPublica(state, body) {
     evento: ev,
     nome: nome,
     email: email,
-    telefone: telefone
+    telefone: telefone,
+    observacoes: clampStr(body.observacoes, 1000)
   };
 }
 

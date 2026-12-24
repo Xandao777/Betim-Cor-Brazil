@@ -1,0 +1,62 @@
+/* Interface do portal: identidade da associação, sem herdar a decoração do site público. */
+.member-portal { --portal-green: #145544; --portal-bg: #f3f5f3; --portal-line: #dbe3df; --portal-ink: #20342d; --portal-muted: #52645d; }
+.member-portal #main { background: #f5f5f0; }
+.member-login-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(320px,430px); gap: clamp(2rem,6vw,6rem); align-items: start; padding: 2.5rem 0 3.5rem; max-width: 1060px; margin: 0 auto; }
+.member-login-intro { max-width: 36rem; align-self: center; }
+.member-eyebrow { font-size: .76rem; font-weight: 750; letter-spacing: .12em; color: var(--portal-green); margin: 0 0 .7rem; }
+.member-login-intro h1 { color: var(--portal-ink); font-size: clamp(2rem,4vw,3.25rem); line-height: 1.15; margin: .5rem 0 1rem; letter-spacing: -.04em; }
+.member-login-intro .intro { font-size: 1rem; line-height: 1.65; color: var(--portal-muted); }
+.member-benefits { margin-top: 1.5rem; border-top: 1px solid var(--portal-line); padding-top: 1.25rem; }
+.member-benefits-title { font-size: 1rem; color: var(--portal-ink); }
+.member-benefits li { margin: .55rem 0; color: var(--portal-muted); }
+.member-portal .member-login-card { width: 100%; max-width: none; margin: 0; border: 1px solid var(--portal-line); border-radius: 16px; background: #fff; box-shadow: 0 12px 35px rgba(20,55,42,.07); padding: clamp(1.25rem,3vw,2rem); text-align: left; }
+.member-login-card h2 { font-size: 1.4rem; font-weight: 700; text-align: left; color: var(--portal-ink); margin: 0 0 1rem; }
+.member-login-card #form-login .btn { width: 100%; background: var(--portal-green); color: #fff; border-radius: 8px; }
+.member-login-card #form-login input { border: 1px solid var(--portal-line); border-radius: 8px; background: #fff; }
+.member-login-card details { border-top: 1px solid var(--portal-line); padding-top: .9rem; }
+.member-portal .member-topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: #fff; border-bottom: 1px solid var(--portal-line); margin: 0; padding: 1rem 2rem; width: 100%; position: sticky; top: 0; z-index: 20; }
+.member-brand { display:flex; align-items:center; gap:.75rem; min-width:0; }
+.member-brand img { border-radius:50%; object-fit:contain; flex:none; }
+.member-brand span { color: var(--portal-muted); font-weight:700; letter-spacing:.09em; font-size:.68rem; }
+.member-brand h1 { color: var(--portal-ink); font-size: 1.12rem; margin:0; line-height:1.35; font-weight:750; }
+.member-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
+.member-toolbar .btn { padding: .6rem .9rem; border-radius:8px; min-height:40px; }
+.member-site-link { font-size: .9rem; color: var(--portal-green); font-weight:650; }
+.member-menu-toggle { display:none; }
+.member-signed-in { background:var(--portal-bg); }
+.member-signed-in > .header, .member-signed-in > .footer { display:none; }
+.member-signed-in #main { background:var(--portal-bg); padding:0; min-height:100vh; }
+.member-signed-in #main > .container { width:100%; max-width:none; padding:0; margin:0; }
+.member-signed-in .membro-painel { display:grid; grid-template-columns: 248px minmax(0,1fr); margin:0; min-height:calc(100vh - 74px); }
+.member-signed-in .membro-sidebar { display:block; width:auto; min-width:0; margin:0; padding:1.4rem 1rem; background:#183b32; border:0; border-radius:0; box-shadow:none; align-self:stretch; color:#fff; }
+.member-signed-in .membro-sidebar h2, .member-nav-group { display:block; font-size:.71rem; letter-spacing:.09em; text-transform:uppercase; font-weight:700; color:#b7cfc4; padding:.3rem .7rem; margin:.4rem 0; }
+.member-signed-in .membro-sidebar a { color:#f2f7f5; font-size:.94rem; border-radius:8px; padding:.78rem .7rem; margin:.2rem 0; font-weight:600; }
+.member-signed-in .membro-sidebar a:hover { background:#295247; color:#fff; }
+.member-signed-in .membro-sidebar a.ativo { background:#365d50; box-shadow: inset 3px 0 #d7ae49; color:#fff; }
+.member-signed-in .membro-conteudo { padding:clamp(1.25rem,3vw,2.5rem); min-width:0; max-width:1320px; width:100%; }
+.member-signed-in .membro-secao .section-title { font-family:inherit; font-size:clamp(1.55rem,2.5vw,2.1rem); color:var(--portal-ink); letter-spacing:-.035em; margin:0 0 1rem; line-height:1.25; }
+.member-welcome { margin-bottom:1.75rem; }
+.member-welcome p:last-child { margin:0; color:var(--portal-muted); }
+.member-dashboard-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; align-items:stretch; }
+.member-signed-in .membro-card, .member-signed-in .evento-card-membro { background:#fff; border:1px solid var(--portal-line); border-radius:12px; box-shadow:none; padding:1.25rem; }
+.member-dashboard-grid .membro-card { margin:0; min-height:155px; }
+.member-card-head { display:flex; align-items:baseline; justify-content:space-between; gap:.7rem; padding-bottom:.75rem; border-bottom:1px solid var(--portal-line); margin-bottom:.8rem; }
+.member-card-head h3 { color:var(--portal-ink); margin:0; font-size:1.03rem; }
+.member-card-action { border:0; background:transparent; color:var(--portal-green); font:inherit; font-size:.83rem; font-weight:700; text-align:right; cursor:pointer; padding:.4rem .2rem; }
+.member-card-action:hover { text-decoration:underline; }
+.member-signed-in .admin-aviso { color:var(--portal-muted); }
+.member-signed-in .form-group input, .member-signed-in .form-group select, .member-signed-in .form-group textarea { border-radius:8px; background:#fff; border:1px solid var(--portal-line); }
+.member-signed-in :focus-visible { outline:3px solid #d59a23; outline-offset:3px; }
+@media(max-width: 800px) {
+  .member-login-layout { grid-template-columns:1fr; gap:1.5rem; padding:1rem 0 2rem; }
+  .member-login-intro { max-width:none; }
+  .member-benefits { display:none; }
+  .member-portal .member-topbar { padding:.9rem 1rem; flex-wrap:wrap; }
+  .member-menu-toggle { display:inline-flex; }
+  .member-signed-in .membro-painel { display:block; min-height:70vh; }
+  .member-signed-in .membro-sidebar:not(.member-nav-open) { display:none; }
+  .member-signed-in .membro-sidebar.member-nav-open { display:block; }
+  .member-signed-in .membro-conteudo { padding:1.2rem 1rem 2rem; }
+  .member-dashboard-grid { grid-template-columns:1fr; }
+}
+@media(prefers-reduced-motion:reduce) { .member-portal * { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; } }

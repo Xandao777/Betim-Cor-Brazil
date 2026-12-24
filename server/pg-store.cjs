@@ -88,6 +88,14 @@ async function saveKey(pool, key, payload) {
   );
 }
 
+async function saveKeyIfUnchanged(pool, key, expected, next) {
+  var result = await pool.query(
+    'UPDATE app_state SET payload=$1::jsonb, updated_at=NOW() WHERE key=$2 AND payload=$3::jsonb',
+    [JSON.stringify(next), key, JSON.stringify(expected)]
+  );
+  return result.rowCount === 1;
+}
+
 async function saveStateFull(pool, KEYS, state) {
   var client = await pool.connect();
   try {
@@ -154,6 +162,7 @@ module.exports = {
   loadAll: loadAll,
   seed: seed,
   saveKey: saveKey,
+  saveKeyIfUnchanged: saveKeyIfUnchanged,
   saveStateFull: saveStateFull,
   appendInscricaoAtomic: appendInscricaoAtomic
 };
