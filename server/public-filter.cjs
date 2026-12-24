@@ -26,7 +26,7 @@ function filterPublic(state) {
     blog: (s.blog || []).filter(function (b) {
       return b.publicado !== false;
     }),
-    gallery: (s.gallery || []).filter(function (g) { return g.publicado !== false; }),
+    gallery: (s.gallery || []).filter(function (g) { return g.publicado !== false && typeof g.url === 'string' && g.url.trim() !== ''; }),
     sponsors: (s.sponsors || []).filter(function (p) { return p.publicado !== false; }),
     institutional: s.institutional || {}
   };
